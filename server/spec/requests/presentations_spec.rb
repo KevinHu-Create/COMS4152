@@ -330,4 +330,36 @@ RSpec.describe "Presentations API", type: :request do
       expect(json["stats"]).to include("avgOverall" => nil, "totalEvaluations" => 0)
     end
   end
+
+  describe "GET /api/v1/presentations/:id/export" do
+    before do
+      create(:evaluation, presentation: presentation, evaluator: student, overall_score: 5, comments: "Great slides")
+    end
+
+    it "sends the course staff a CSV file of the evaluations" do
+      get "/api/v1/presentations/#{presentation.presentation_id}/export", headers: auth_headers(instructor)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("text/csv")
+      expect(response.headers["Content-Disposition"]).to include('attachment; filename="team-demo-evaluations.csv"')
+      table = CSV.parse(response.body, headers: true)
+      expect(table.size).to eq(1)
+      expect(table.first.to_h).to include("Evaluator" => "Alice", "Overall" => "5", "Comments" => "Great slides")
+    end
+
+    it "lets a TA of the course export" do
+      get "/api/v1/presentations/#{presentation.presentation_id}/export", headers: auth_headers(course_ta)
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "refuses students, who would otherwise see who wrote each comment" do
+      get "/api/v1/presentations/#{presentation.presentation_id}/export", headers: auth_headers(presenter)
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it "refuses an instructor of another course" do
+      get "/api/v1/presentations/#{presentation.presentation_id}/export", headers: auth_headers(create(:user, :instructor))
+      expect(response).to have_http_status(:forbidden)
+    end
+  end
 end

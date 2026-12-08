@@ -1,8 +1,8 @@
 class Api::V1::PresentationsController < ApplicationController
-  before_action :set_presentation, only: [:show, :update, :destroy, :feedback, :stats]
+  before_action :set_presentation, only: [:show, :update, :destroy, :feedback, :stats, :export]
   before_action :set_course_from_params, only: [:index, :create]
   before_action :require_member!, only: [:index, :show]
-  before_action :require_staff!, only: [:create, :update, :destroy, :stats]
+  before_action :require_staff!, only: [:create, :update, :destroy, :stats, :export]
 
   # GET /api/v1/courses/:course_id/presentations
   def index
@@ -86,6 +86,13 @@ class Api::V1::PresentationsController < ApplicationController
         totalEvaluations: evals.count
       }
     }
+  end
+
+  # GET /api/v1/presentations/:id/export  -> CSV of this presentation's evaluations
+  def export
+    send_data ResultsCsv.for_presentation(@presentation),
+              type: 'text/csv; charset=utf-8',
+              filename: ResultsCsv.filename(@presentation.title)
   end
 
   # GET /api/v1/my_presentations

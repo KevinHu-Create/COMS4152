@@ -47,3 +47,6 @@ server/coverage/
 server/tmp/local_secret.txt
 server/tmp/cucumber_client/
 server/tmp/pids/
+
+# Files downloaded by Cucumber scenarios
+server/tmp/cucumber_downloads/

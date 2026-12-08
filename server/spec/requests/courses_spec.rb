@@ -314,4 +314,23 @@ RSpec.describe "Courses API", type: :request do
       end
     end
   end
+
+  describe "GET /api/v1/courses/:id/export" do
+    it "sends the instructor every evaluation in the course as CSV" do
+      talk = create(:presentation, course: course, title: "Demo Day")
+      create(:evaluation, presentation: talk, evaluator: student)
+
+      get "/api/v1/courses/#{course.course_id}/export", headers: auth_headers(instructor)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("text/csv")
+      expect(response.headers["Content-Disposition"]).to include("coms4152-001-fall-2026-evaluations.csv")
+      expect(CSV.parse(response.body, headers: true).map { |r| r["Presentation"] }).to eq(["Demo Day"])
+    end
+
+    it "refuses students" do
+      get "/api/v1/courses/#{course.course_id}/export", headers: auth_headers(student)
+      expect(response).to have_http_status(:forbidden)
+    end
+  end
 end

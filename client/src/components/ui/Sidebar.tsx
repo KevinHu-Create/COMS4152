@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  COURSE_CHANGE_EVENT, getCourses, getCurrentCourseId, getPendingEvaluations, getUser,
+  COURSE_CHANGE_EVENT, exportCourseCsv, getCourses, getCurrentCourseId, getPendingEvaluations, getUser,
   isCourseStaff, setCurrentCourseId, type Course,
 } from "../../api";
 import { AppMark } from "./illustrations";
-import { CalendarIcon, LogoutIcon, PlusIcon, QuoteIcon, TicketIcon, UsersIcon } from "./icons";
+import { CalendarIcon, DownloadIcon, LogoutIcon, PlusIcon, QuoteIcon, TicketIcon, UsersIcon } from "./icons";
 import { cx, initials } from "./format";
 import { Avatar } from "./ui";
 
@@ -185,6 +185,13 @@ export function Sidebar({ onLogout }: { onLogout: () => void }) {
                 <Tile gradient={TILE.green}><UsersIcon className="w-4 h-4" /></Tile>
                 <span>Course roster</span>
               </NavLink>
+            )}
+            {current && isCourseStaff(current) && (
+              <button type="button" className={rowClass(false)} onClick={() => exportCourseCsv(current.id).catch(() => {})}
+                      title="Download every evaluation in this course as a CSV file">
+                <Tile gradient={TILE.orange}><DownloadIcon className="w-4 h-4" /></Tile>
+                <span>Export results</span>
+              </button>
             )}
             {canCreateCourse && (
               <NavLink to="/courses/new" className={rowClass(pathname === "/courses/new")}>
