@@ -141,8 +141,8 @@ RSpec.describe "Evaluations API", type: :request do
     end
 
     it "lists past and current presentations in the student's courses that still need an evaluation" do
-      today = create(:presentation, course: course, title: "Today", presentation_date: Date.today, presenters: [presenter])
-      past = create(:presentation, course: course, title: "Last week", presentation_date: Date.today - 7)
+      today = create(:presentation, course: course, title: "Today", presentation_date: Date.current, presenters: [presenter])
+      past = create(:presentation, course: course, title: "Last week", presentation_date: Date.current - 7)
 
       get "/api/v1/pending_evaluations", headers: auth_headers(student)
 
@@ -154,7 +154,7 @@ RSpec.describe "Evaluations API", type: :request do
     it "leaves out presentations that are already evaluated, in the future, the user's own, or in other courses" do
       evaluated = create(:presentation, course: course)
       create(:evaluation, presentation: evaluated, evaluator: student)
-      create(:presentation, course: course, presentation_date: Date.today + 3)
+      create(:presentation, course: course, presentation_date: Date.current + 3)
       create(:presentation, course: course, presenters: [student])
       create(:presentation) # another course
 

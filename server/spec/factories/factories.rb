@@ -28,7 +28,7 @@ FactoryBot.define do
     course
     sequence(:title) { |n| "Presentation #{n}" }
     description { "Iteration demo" }
-    presentation_date { Date.today }
+    presentation_date { Date.current }
     start_time { "10:00" }
     end_time { "10:15" }
     location { "Room 101" }
