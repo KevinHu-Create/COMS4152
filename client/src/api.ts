@@ -74,6 +74,11 @@ export async function getCourses(): Promise<Course[]> {
   return res.json();
 }
 
+export async function getCourseAnalytics(courseId: number) {
+  const res = await fetchWithAuth(`${API_BASE}/courses/${courseId}/analytics`);
+  return res.json();
+}
+
 export async function joinCourse(code: string) {
   const res = await fetchWithAuth(`${API_BASE}/courses/join`, {
     method: 'POST',

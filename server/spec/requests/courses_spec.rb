@@ -333,4 +333,23 @@ RSpec.describe "Courses API", type: :request do
       expect(response).to have_http_status(:forbidden)
     end
   end
+
+  describe "GET /api/v1/courses/:id/analytics" do
+    it "gives the course staff the dashboard numbers" do
+      talk = create(:presentation, course: course, presentation_date: Date.current - 1)
+      create(:evaluation, presentation: talk, evaluator: student, overall_score: 4)
+
+      get "/api/v1/courses/#{course.course_id}/analytics", headers: auth_headers(course_ta)
+
+      expect(response).to have_http_status(:ok)
+      expect(json.keys).to include("totals", "timeline", "presentations", "score_distribution", "still_to_evaluate", "course")
+      expect(json["totals"]).to include("evaluations" => 1, "participation_rate" => 1.0)
+      expect(json["course"]["id"]).to eq(course.course_id)
+    end
+
+    it "refuses students" do
+      get "/api/v1/courses/#{course.course_id}/analytics", headers: auth_headers(student)
+      expect(response).to have_http_status(:forbidden)
+    end
+  end
 end

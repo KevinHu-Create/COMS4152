@@ -11,6 +11,7 @@ Rails.application.routes.draw do
         post 'join', on: :collection
         post 'join_code', to: 'courses#regenerate_join_code', on: :member
         get 'export', on: :member
+        get 'analytics', on: :member
         get 'members', on: :member
         post 'members', to: 'courses#add_member', on: :member
         delete 'members/:user_id', to: 'courses#remove_member', on: :member

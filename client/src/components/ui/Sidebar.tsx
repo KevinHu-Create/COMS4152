@@ -5,7 +5,7 @@ import {
   isCourseStaff, setCurrentCourseId, type Course,
 } from "../../api";
 import { AppMark } from "./illustrations";
-import { CalendarIcon, DownloadIcon, LogoutIcon, PlusIcon, QuoteIcon, TicketIcon, UsersIcon } from "./icons";
+import { CalendarIcon, ChartIcon, DownloadIcon, LogoutIcon, PlusIcon, QuoteIcon, TicketIcon, UsersIcon } from "./icons";
 import { cx, initials } from "./format";
 import { Avatar } from "./ui";
 
@@ -20,6 +20,7 @@ const TILE = {
   orange: "from-[#ffb340] to-[#ff8a00]",
   green: "from-[#4cd964] to-[#22b04a]",
   gray: "from-[#a1a1aa] to-[#71717a]",
+  purple: "from-[#a78bfa] to-[#7c3aed]",
 };
 const COURSE_TILES = [
   "from-[#a78bfa] to-[#7c3aed]",
@@ -180,6 +181,12 @@ export function Sidebar({ onLogout }: { onLogout: () => void }) {
         {(canCreateCourse || isCourseStaff(current)) && (
           <>
             <SectionTitle>Manage</SectionTitle>
+            {current && isCourseStaff(current) && (
+              <NavLink to={`/courses/${current.id}/analytics`} className={rowClass(pathname.endsWith("/analytics"))}>
+                <Tile gradient={TILE.purple}><ChartIcon className="w-4 h-4" /></Tile>
+                <span>Course analytics</span>
+              </NavLink>
+            )}
             {current && isCourseStaff(current) && (
               <NavLink to={`/courses/${current.id}/members`} className={rowClass(pathname.endsWith("/members"))}>
                 <Tile gradient={TILE.green}><UsersIcon className="w-4 h-4" /></Tile>

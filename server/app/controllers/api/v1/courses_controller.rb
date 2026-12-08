@@ -1,7 +1,7 @@
 class Api::V1::CoursesController < ApplicationController
-  before_action :set_course, only: [:show, :members, :add_member, :remove_member, :regenerate_join_code, :export]
+  before_action :set_course, only: [:show, :members, :add_member, :remove_member, :regenerate_join_code, :export, :analytics]
   before_action :require_member!, only: [:show, :members]
-  before_action :require_staff!, only: [:add_member, :remove_member, :regenerate_join_code, :export]
+  before_action :require_staff!, only: [:add_member, :remove_member, :regenerate_join_code, :export, :analytics]
 
   # GET /api/v1/courses
   # Courses the user teaches or is enrolled in (admins see every course).
@@ -56,6 +56,11 @@ class Api::V1::CoursesController < ApplicationController
     send_data ResultsCsv.for_course(@course),
               type: 'text/csv; charset=utf-8',
               filename: ResultsCsv.filename(@course.course_code, @course.section, @course.term)
+  end
+
+  # GET /api/v1/courses/:id/analytics  -> totals, usage curve, participation
+  def analytics
+    render json: CourseAnalytics.new(@course).to_h.merge(course: course_response(@course))
   end
 
   # POST /api/v1/courses/:id/join_code

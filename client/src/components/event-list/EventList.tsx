@@ -227,6 +227,12 @@ export function EventList() {
               </Button>
             )}
             {isStaff && course && (
+              <Button variant="secondary" size="sm" onClick={() => navigate(`/courses/${course.id}/analytics`)}>
+                <ChartIcon className="w-4 h-4" />
+                Analytics
+              </Button>
+            )}
+            {isStaff && course && (
               <Button variant="secondary" size="sm" onClick={() => navigate(`/courses/${course.id}/members`)}>
                 <UsersIcon className="w-4 h-4" />
                 Manage Members
