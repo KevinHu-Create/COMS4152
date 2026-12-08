@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
 import {
-  addCourseMember, courseLabel, getCourse, getCourseMembers, getUser,
-  isCourseStaff, removeCourseMember, type Course,
+  addCourseMember, courseLabel, formatJoinCode, getCourse, getCourseMembers, getUser,
+  isCourseStaff, regenerateJoinCode, removeCourseMember, type Course,
 } from "../../api";
 import { Alert, AppShell, Avatar, BackLink, Badge, Button, Card, EmptyState, Field, Input, LoadingScreen, PageHeader, Select } from "../ui/ui";
 import { LockedIllustration } from "../ui/illustrations";
-import { PlusIcon } from "../ui/icons";
+import { CopyIcon, PlusIcon, RefreshIcon, TicketIcon } from "../ui/icons";
 
 interface Member {
   id: number;
@@ -81,6 +81,28 @@ export function CourseMembers() {
     }
   }
 
+  async function copyCode() {
+    if (!course?.join_code) return;
+    try {
+      await navigator.clipboard.writeText(formatJoinCode(course.join_code));
+      setNotice("Invite code copied.");
+    } catch {
+      setNotice(`Invite code: ${formatJoinCode(course.join_code)}`);
+    }
+  }
+
+  async function handleNewCode() {
+    if (!window.confirm("Make a new invite code? The current code will stop working.")) return;
+    setError("");
+    const result = await regenerateJoinCode(courseId);
+    if (result.join_code) {
+      setCourse((c) => (c ? { ...c, join_code: result.join_code } : c));
+      setNotice("New invite code created. The old code no longer works.");
+    } else {
+      setError(result.error || "Could not create a new code.");
+    }
+  }
+
   async function handleRemove(member: Member) {
     if (!window.confirm(`Remove ${member.name} from this course?`)) return;
     setError("");
@@ -120,6 +142,25 @@ export function CourseMembers() {
 
       {error && <Alert>{error}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
+
+      {isStaff && course.join_code && (
+        <Card className="p-5 sm:p-6 mb-6 flex flex-col sm:flex-row sm:items-center gap-4">
+          <span className="w-11 h-11 shrink-0 rounded-xl bg-accent-soft text-accent flex items-center justify-center">
+            <TicketIcon className="w-6 h-6" />
+          </span>
+          <div className="flex-1 min-w-0">
+            <h2 className="font-semibold">Invite code</h2>
+            <p className="text-sm text-ink-2">Students join from <span className="font-medium">Join a course</span> with this code.</p>
+          </div>
+          <code data-testid="invite-code" className="text-2xl font-semibold tracking-[0.2em] text-ink tabular-nums">
+            {formatJoinCode(course.join_code)}
+          </code>
+          <div className="flex gap-2">
+            <Button variant="secondary" size="sm" onClick={copyCode}><CopyIcon className="w-4 h-4" />Copy</Button>
+            <Button variant="secondary" size="sm" onClick={handleNewCode}><RefreshIcon className="w-4 h-4" />New code</Button>
+          </div>
+        </Card>
+      )}
 
       {isStaff && (
         <Card className="p-5 sm:p-6 mb-6">

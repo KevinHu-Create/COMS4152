@@ -10,6 +10,7 @@ import { PresenterFeedback } from './components/result/PresenterFeedback';
 import { AdminEventResults } from './components/result/AdminResultsView';
 import { NewCourse } from './components/course/NewCourse';
 import { CourseMembers } from './components/course/CourseMembers';
+import { JoinCourse } from './components/course/JoinCourse';
 
 // Start each page at the top, like a normal page load.
 function ScrollToTop() {
@@ -38,6 +39,7 @@ function App() {
         <Route path='/feedback' element={<RequireAuth><PresenterFeedback /></RequireAuth>} />
         <Route path='/admin/results/:id' element={<RequireAuth><AdminEventResults /></RequireAuth>} />
         <Route path='/courses/new' element={<RequireAuth><NewCourse /></RequireAuth>} />
+        <Route path='/courses/join' element={<RequireAuth><JoinCourse /></RequireAuth>} />
         <Route path='/courses/:id/members' element={<RequireAuth><CourseMembers /></RequireAuth>} />
       </Routes>
     </Router>

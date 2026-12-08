@@ -5,7 +5,7 @@ import {
   isCourseStaff, setCurrentCourseId, type Course,
 } from "../../api";
 import { AppMark } from "./illustrations";
-import { CalendarIcon, LogoutIcon, PlusIcon, QuoteIcon, UsersIcon } from "./icons";
+import { CalendarIcon, LogoutIcon, PlusIcon, QuoteIcon, TicketIcon, UsersIcon } from "./icons";
 import { cx, initials } from "./format";
 import { Avatar } from "./ui";
 
@@ -151,9 +151,7 @@ export function Sidebar({ onLogout }: { onLogout: () => void }) {
           </NavLink>
         </nav>
 
-        {courses.length > 0 && (
-          <>
-            <SectionTitle>My Courses</SectionTitle>
+        <SectionTitle>My Courses</SectionTitle>
             <ul className="space-y-0.5">
               {courses.map((c, i) => {
                 const active = c.id === current?.id;
@@ -174,8 +172,10 @@ export function Sidebar({ onLogout }: { onLogout: () => void }) {
                 );
               })}
             </ul>
-          </>
-        )}
+            <NavLink to="/courses/join" className={rowClass(pathname === "/courses/join")}>
+              <Tile gradient={TILE.blue}><TicketIcon className="w-4 h-4" /></Tile>
+              <span>Join a course</span>
+            </NavLink>
 
         {(canCreateCourse || isCourseStaff(current)) && (
           <>

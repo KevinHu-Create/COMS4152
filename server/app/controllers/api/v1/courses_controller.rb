@@ -1,7 +1,7 @@
 class Api::V1::CoursesController < ApplicationController
-  before_action :set_course, only: [:show, :members, :add_member, :remove_member]
+  before_action :set_course, only: [:show, :members, :add_member, :remove_member, :regenerate_join_code]
   before_action :require_member!, only: [:show, :members]
-  before_action :require_staff!, only: [:add_member, :remove_member]
+  before_action :require_staff!, only: [:add_member, :remove_member, :regenerate_join_code]
 
   # GET /api/v1/courses
   # Courses the user teaches or is enrolled in (admins see every course).
@@ -35,6 +35,26 @@ class Api::V1::CoursesController < ApplicationController
     else
       render json: { errors: course.errors.full_messages }, status: :unprocessable_content
     end
+  end
+
+  # POST /api/v1/courses/join  { code: "ABCD2345" }
+  # Lets any signed-in user join a course as a student with its invite code.
+  def join
+    course = Course.find_by_join_code(params[:code])
+    return render json: { error: 'No course matches that invite code' }, status: :not_found unless course
+
+    if course.member?(current_user)
+      return render json: { errors: ["You are already in #{course_name(course)}"] }, status: :unprocessable_content
+    end
+
+    course.course_memberships.create!(user: current_user, role_in_course: 'student')
+    render json: course_response(course), status: :created
+  end
+
+  # POST /api/v1/courses/:id/join_code
+  def regenerate_join_code
+    @course.regenerate_join_code!
+    render json: { join_code: @course.join_code }
   end
 
   # GET /api/v1/courses/:id/members
@@ -102,7 +122,12 @@ class Api::V1::CoursesController < ApplicationController
     params.permit(:course_code, :term, :section, :title)
   end
 
+  def course_name(course)
+    course.section.present? ? "#{course.course_code}-#{course.section}" : course.course_code
+  end
+
   def course_response(course)
+    staff = course.staff?(current_user)
     {
       id: course.course_id,
       course_code: course.course_code,
@@ -110,7 +135,8 @@ class Api::V1::CoursesController < ApplicationController
       section: course.section,
       title: course.title,
       instructor: { id: course.instructor.user_id, name: course.instructor.name },
-      my_role: course.role_for(current_user)
-    }
+      my_role: course.role_for(current_user),
+      join_code: (course.join_code if staff)
+    }.compact
   end
 end

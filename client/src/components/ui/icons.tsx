@@ -58,3 +58,12 @@ export const LogoutIcon = (p: IconProps) => (
 export const QuoteIcon = (p: IconProps) => (
   <Icon {...p}><path d="M9 7H6a2 2 0 0 0-2 2v3h4v4H4M20 7h-3a2 2 0 0 0-2 2v3h4v4h-4" /></Icon>
 );
+export const TicketIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M4 8a2 2 0 0 0 2-2h12a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H6a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z" /><path d="M10 9v6" strokeDasharray="1.5 2" /></Icon>
+);
+export const CopyIcon = (p: IconProps) => (
+  <Icon {...p}><rect x="8" y="8" width="11.5" height="11.5" rx="2.5" /><path d="M15.5 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2" /></Icon>
+);
+export const RefreshIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4" /></Icon>
+);

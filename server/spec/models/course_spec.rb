@@ -24,6 +24,50 @@ RSpec.describe Course, type: :model do
     end
   end
 
+  describe "invite codes" do
+    it "gets an 8-character code without look-alike characters when created" do
+      course = create(:course)
+      expect(course.join_code).to match(/\A[A-HJ-NP-Z2-9]{8}\z/)
+    end
+
+    it "gives every course a different code" do
+      codes = create_list(:course, 5).map(&:join_code)
+      expect(codes.uniq.size).to eq(5)
+    end
+
+    it "keeps a code that was given explicitly" do
+      expect(create(:course, join_code: "ABCD2345").join_code).to eq("ABCD2345")
+    end
+
+    it "rejects a malformed code" do
+      course = build(:course, join_code: "abc")
+      expect(course).not_to be_valid
+      expect(course.errors[:join_code]).to be_present
+    end
+
+    it "rejects a code another course already uses" do
+      create(:course, join_code: "ABCD2345")
+      expect(build(:course, join_code: "ABCD2345")).not_to be_valid
+    end
+
+    it "finds a course from a code typed in any case, with spaces or dashes" do
+      course = create(:course, join_code: "ABCD2345")
+      expect(described_class.find_by_join_code(" abcd-2345 ")).to eq(course)
+    end
+
+    it "finds nothing for a blank or unknown code" do
+      expect(described_class.find_by_join_code("")).to be_nil
+      expect(described_class.find_by_join_code("ZZZZ9999")).to be_nil
+    end
+
+    it "replaces the code so the old one stops working" do
+      course = create(:course, join_code: "ABCD2345")
+      course.regenerate_join_code!
+      expect(course.reload.join_code).not_to eq("ABCD2345")
+      expect(described_class.find_by_join_code("ABCD2345")).to be_nil
+    end
+  end
+
   describe "roles" do
     let(:instructor) { create(:user, :instructor) }
     let(:course) { create(:course, instructor: instructor) }

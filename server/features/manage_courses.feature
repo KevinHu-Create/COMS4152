@@ -54,4 +54,4 @@ Feature: Manage courses
     And I fill in "Email" with "taylor@example.com"
     And I fill in "Password" with "Password123!"
     And I click "Create Account"
-    Then I should see "You are not enrolled in any course yet. Ask your instructor to add you."
+    Then I should see "You are not enrolled in any course yet. Ask your instructor for an invite code."
