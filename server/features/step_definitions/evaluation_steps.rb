@@ -55,3 +55,26 @@ end
 Then("no evaluation should have been saved") do
   expect(@presentation.evaluations.count).to eq(0)
 end
+
+Given("{string} was presented last week and its evaluations closed yesterday") do |title|
+  presentation = presentation_titled(title, date: Date.current - 7)
+  presentation.update_column(:evaluation_deadline, 1.day.ago)
+end
+
+Given("I evaluated {string} before it closed") do |title|
+  presentation = Presentation.find_by!(title: title)
+  # Written directly: the evaluation predates the deadline that now blocks changes.
+  evaluation = build(:evaluation, presentation: presentation, evaluator: @me)
+  evaluation.save!(validate: false)
+end
+
+Then("the {string} score should already be {int}") do |category, score|
+  radio = find("fieldset", text: category).find("input[type=radio][value='#{score}']", visible: :all)
+  expect(radio).to be_checked
+end
+
+Then("my evaluation of {string} should have an overall score of {int}") do |title, score|
+  evaluations = Evaluation.where(presentation: Presentation.find_by!(title: title), evaluator: @me)
+  expect(evaluations.count).to eq(1)
+  expect(evaluations.first.overall_score).to eq(score)
+end

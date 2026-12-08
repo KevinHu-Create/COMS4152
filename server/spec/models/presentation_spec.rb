@@ -87,6 +87,42 @@ RSpec.describe Presentation, type: :model do
     end
   end
 
+  describe "evaluation deadline" do
+    it "is optional" do
+      expect(build(:presentation, evaluation_deadline: nil)).to be_valid
+    end
+
+    it "can be on the day of the presentation" do
+      expect(build(:presentation, presentation_date: Date.current, evaluation_deadline: Time.current.end_of_day)).to be_valid
+    end
+
+    it "cannot be before the presentation date" do
+      presentation = build(:presentation, presentation_date: Date.current, evaluation_deadline: 1.day.ago)
+      expect(presentation).not_to be_valid
+      expect(presentation.errors[:evaluation_deadline]).to include("must be on or after the presentation date")
+    end
+
+    it "is open without a deadline" do
+      presentation = build(:presentation, evaluation_deadline: nil)
+      expect(presentation.evaluations_closed?).to be false
+      expect(presentation.open_for_evaluation?).to be true
+    end
+
+    it "is open until the deadline passes" do
+      expect(build(:presentation, evaluation_deadline: 1.hour.from_now).evaluations_closed?).to be false
+    end
+
+    it "is closed after the deadline" do
+      presentation = build(:presentation, presentation_date: Date.current - 3, evaluation_deadline: 1.hour.ago)
+      expect(presentation.evaluations_closed?).to be true
+      expect(presentation.open_for_evaluation?).to be false
+    end
+
+    it "is not open before the presentation happens" do
+      expect(build(:presentation, presentation_date: Date.current + 1).open_for_evaluation?).to be false
+    end
+  end
+
   describe ".pending_for" do
     let(:student) { create(:user) }
     let(:course) { create(:course) }
@@ -113,6 +149,12 @@ RSpec.describe Presentation, type: :model do
       create(:presentation)
 
       expect(described_class.pending_for(student)).to be_empty
+    end
+
+    it "leaves out presentations whose evaluations have closed" do
+      create(:presentation, course: course, presentation_date: Date.current - 3, evaluation_deadline: 1.hour.ago)
+      still_open = create(:presentation, course: course, presentation_date: Date.current - 3, evaluation_deadline: 1.hour.from_now)
+      expect(described_class.pending_for(student)).to eq([still_open])
     end
 
     it "can be limited to one course" do

@@ -10,6 +10,7 @@ class Evaluation < ApplicationRecord
 
   validate :cannot_evaluate_own_presentation
   validate :presentation_has_happened
+  validate :evaluations_still_open
 
   private
 
@@ -17,6 +18,10 @@ class Evaluation < ApplicationRecord
     if presentation&.presenter?(evaluator)
       errors.add(:base, "You cannot evaluate your own presentation")
     end
+  end
+
+  def evaluations_still_open
+    errors.add(:base, "Evaluations for this presentation are closed") if presentation&.evaluations_closed?
   end
 
   def presentation_has_happened

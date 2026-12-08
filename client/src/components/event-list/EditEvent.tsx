@@ -6,6 +6,7 @@ import {
 } from "../../api";
 import { Alert, AppShell, BackLink, Button, Card, EmptyState, Field, Input, LoadingScreen, Textarea } from "../ui/ui";
 import { LockedIllustration } from "../ui/illustrations";
+import { fromDateTimeLocal, toDateTimeLocal } from "../ui/format";
 import { TrashIcon } from "../ui/icons";
 
 interface Member {
@@ -30,6 +31,7 @@ export function EditEvent() {
   const [endTime, setEndTime] = useState("");
   const [location, setLocation] = useState("");
   const [description, setDescription] = useState("");
+  const [deadline, setDeadline] = useState("");
   const [presenterIds, setPresenterIds] = useState<number[]>([]);
 
   const [error, setError] = useState("");
@@ -49,6 +51,7 @@ export function EditEvent() {
         setEndTime(data.endTime ?? "");
         setLocation(data.location ?? "");
         setDescription(data.description ?? "");
+        setDeadline(toDateTimeLocal(data.evaluationDeadline));
         setPresenterIds((data.presenters ?? []).map((p: { id: number }) => p.id));
 
         const [course, members] = await Promise.all([getCourse(data.courseId), getCourseMembers(data.courseId)]);
@@ -83,6 +86,7 @@ export function EditEvent() {
         end_time: endTime,
         location,
         description,
+        evaluation_deadline: fromDateTimeLocal(deadline),
         presenter_ids: presenterIds,
       });
       if (result.id) {
@@ -150,6 +154,9 @@ export function EditEvent() {
           </div>
           <Field id="event-location" label="Location">
             <Input id="event-location" value={location} onChange={(e) => setLocation(e.target.value)} />
+          </Field>
+          <Field id="event-deadline" label="Evaluation deadline" hint="Optional. Leave empty to keep evaluations open.">
+            <Input id="event-deadline" type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
           </Field>
           <Field id="event-description" label="Description">
             <Textarea id="event-description" value={description} onChange={(e) => setDescription(e.target.value)} />

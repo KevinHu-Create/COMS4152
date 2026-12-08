@@ -174,7 +174,7 @@ class Api::V1::PresentationsController < ApplicationController
   end
 
   def presentation_params
-    params.permit(:title, :description, :presentation_date, :start_time, :end_time, :location)
+    params.permit(:title, :description, :presentation_date, :start_time, :end_time, :location, :evaluation_deadline)
   end
 
   def presentation_response(presentation)
@@ -190,6 +190,8 @@ class Api::V1::PresentationsController < ApplicationController
       isMine: my_presentation_ids.include?(presentation.presentation_id),
       evaluatedByMe: my_evaluated_ids.include?(presentation.presentation_id),
       upcoming: presentation.upcoming?,
+      evaluationDeadline: presentation.evaluation_deadline&.iso8601,
+      evaluationsClosed: presentation.evaluations_closed?,
       presenter: presentation.presenters.map(&:name).join(', '),
       presenters: presentation.presenters.map { |u| { id: u.user_id, name: u.name } }
     }

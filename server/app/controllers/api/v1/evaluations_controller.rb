@@ -1,5 +1,5 @@
 class Api::V1::EvaluationsController < ApplicationController
-  before_action :set_presentation, only: [:index, :create]
+  before_action :set_presentation, only: [:index, :create, :show_mine, :update_mine]
 
   # GET /api/v1/presentations/:presentation_id/evaluations
   def index
@@ -27,6 +27,27 @@ class Api::V1::EvaluationsController < ApplicationController
   end
 
   # GET /api/v1/pending_evaluations
+  # GET /api/v1/presentations/:presentation_id/my_evaluation
+  def show_mine
+    evaluation = my_evaluation
+    return render json: { error: 'You have not evaluated this presentation' }, status: :not_found unless evaluation
+
+    render json: evaluation_response(evaluation)
+  end
+
+  # PATCH /api/v1/presentations/:presentation_id/my_evaluation
+  # Students may change their evaluation until the presentation's deadline.
+  def update_mine
+    evaluation = my_evaluation
+    return render json: { error: 'You have not evaluated this presentation' }, status: :not_found unless evaluation
+
+    if evaluation.update(evaluation_params)
+      render json: evaluation_response(evaluation)
+    else
+      render json: { errors: evaluation.errors.full_messages }, status: :unprocessable_content
+    end
+  end
+
   # Optional course_id limits the list to one course.
   def pending
     pending_presentations = Presentation.pending_for(current_user, course_id: params[:course_id])
@@ -48,6 +69,10 @@ class Api::V1::EvaluationsController < ApplicationController
 
   def set_presentation
     @presentation = Presentation.find(params[:presentation_id])
+  end
+
+  def my_evaluation
+    @presentation.evaluations.find_by(evaluator_id: current_user.user_id)
   end
 
   def evaluation_params

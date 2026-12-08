@@ -35,6 +35,13 @@ RSpec.describe Course, type: :model do
       expect(codes.uniq.size).to eq(5)
     end
 
+    it "draws again when a generated code is already taken" do
+      allow(described_class).to receive(:exists?).and_return(true, false)
+      code = described_class.generate_join_code
+      expect(described_class).to have_received(:exists?).twice
+      expect(code).to match(/\A[A-HJ-NP-Z2-9]{8}\z/)
+    end
+
     it "keeps a code that was given explicitly" do
       expect(create(:course, join_code: "ABCD2345").join_code).to eq("ABCD2345")
     end

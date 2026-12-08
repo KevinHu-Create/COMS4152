@@ -6,9 +6,9 @@ import {
   getCurrentCourseId, setCurrentCourseId, isCourseStaff, courseLabel, COURSE_CHANGE_EVENT, type Course,
 } from "../../api";
 import { Alert, AppShell, Badge, Button, Card, EmptyState, Field, Input, LoadingScreen, PageHeader, Select, Textarea } from "../ui/ui";
-import { cx, formatDate } from "../ui/format";
+import { cx, formatDate, formatDateTime, fromDateTimeLocal } from "../ui/format";
 import { AllDoneIllustration, CoursesIllustration, EmptyCalendarIllustration } from "../ui/illustrations";
-import { ChartIcon, CheckIcon, ChevronRightIcon, ClockIcon, PencilIcon, PersonIcon, PinIcon, PlusIcon, UsersIcon } from "../ui/icons";
+import { ChartIcon, CheckIcon, ChevronRightIcon, ClockIcon, LockIcon, PencilIcon, PersonIcon, PinIcon, PlusIcon, UsersIcon } from "../ui/icons";
 
 interface EventItem {
   id: number;
@@ -21,6 +21,8 @@ interface EventItem {
   isMine: boolean;
   evaluatedByMe: boolean;
   upcoming: boolean;
+  evaluationDeadline: string | null;
+  evaluationsClosed: boolean;
 }
 
 interface PendingItem {
@@ -71,6 +73,7 @@ export function EventList() {
   const [newEnd, setNewEnd] = useState("");
   const [newLocation, setNewLocation] = useState("");
   const [newDescription, setNewDescription] = useState("");
+  const [newDeadline, setNewDeadline] = useState("");
   const [selectedPresenters, setSelectedPresenters] = useState<number[]>([]);
   const [formError, setFormError] = useState("");
 
@@ -164,6 +167,7 @@ export function EventList() {
     setNewEnd("");
     setNewLocation("");
     setNewDescription("");
+    setNewDeadline("");
     setSelectedPresenters([]);
     setFormError("");
   }
@@ -183,6 +187,7 @@ export function EventList() {
         end_time: newEnd || undefined,
         location: newLocation || undefined,
         description: newDescription || undefined,
+        evaluation_deadline: fromDateTimeLocal(newDeadline) ?? undefined,
         presenter_ids: selectedPresenters,
       });
 
@@ -345,6 +350,7 @@ export function EventList() {
                         {event.isMine && <Badge tone="blue">Your presentation</Badge>}
                         {event.evaluatedByMe && <Badge tone="green">Evaluated</Badge>}
                         {event.upcoming && <Badge tone="gray">Upcoming</Badge>}
+                        {event.evaluationsClosed && <Badge tone="gray">Closed</Badge>}
                       </div>
                       <h2 className="text-lg font-semibold tracking-tight leading-snug">{event.title}</h2>
                       <ul className="mt-2 space-y-1 text-sm text-ink-2">
@@ -356,6 +362,14 @@ export function EventList() {
                           <li className="flex items-center gap-2">
                             <PinIcon className="w-4 h-4 text-ink-3" />
                             <span>{event.location}</span>
+                          </li>
+                        )}
+                        {event.evaluationDeadline && (
+                          <li className="flex items-center gap-2">
+                            <LockIcon className="w-4 h-4 text-ink-3" />
+                            <span>
+                              {event.evaluationsClosed ? "Evaluations closed" : "Evaluations close"} {formatDateTime(event.evaluationDeadline)}
+                            </span>
                           </li>
                         )}
                         <li className="flex items-center gap-2">
@@ -417,6 +431,10 @@ export function EventList() {
               <Field id="new-location" label="Location">
                 <Input id="new-location" type="text" value={newLocation} onChange={(e) => setNewLocation(e.target.value)}
                        placeholder="e.g. Mudd 833" />
+              </Field>
+
+              <Field id="new-deadline" label="Evaluation deadline" hint="Optional. Students can submit and change evaluations until then.">
+                <Input id="new-deadline" type="datetime-local" value={newDeadline} onChange={(e) => setNewDeadline(e.target.value)} />
               </Field>
 
               <Field id="new-description" label="Description">

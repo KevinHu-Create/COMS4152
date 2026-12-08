@@ -37,6 +37,7 @@ CREATE TABLE presentations (
     start_time        TEXT,
     end_time          TEXT,
     location          TEXT,
+    evaluation_deadline DATETIME,
     FOREIGN KEY (course_id) REFERENCES courses(course_id)
 );
 

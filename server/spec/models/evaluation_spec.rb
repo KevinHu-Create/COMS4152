@@ -66,6 +66,33 @@ RSpec.describe Evaluation, type: :model do
     end
   end
 
+  describe "deadline" do
+    let(:presentation) { create(:presentation, presentation_date: Date.current - 2, evaluation_deadline: 1.day.from_now) }
+
+    it "accepts an evaluation before the deadline" do
+      expect(build(:evaluation, presentation: presentation)).to be_valid
+    end
+
+    it "refuses a new evaluation after the deadline" do
+      presentation.update_column(:evaluation_deadline, 1.minute.ago)
+      evaluation = build(:evaluation, presentation: presentation)
+      expect(evaluation).not_to be_valid
+      expect(evaluation.errors[:base]).to include("Evaluations for this presentation are closed")
+    end
+
+    it "lets an evaluation be changed before the deadline" do
+      evaluation = create(:evaluation, presentation: presentation, overall_score: 3)
+      expect(evaluation.update(overall_score: 5)).to be true
+    end
+
+    it "locks an evaluation after the deadline" do
+      evaluation = create(:evaluation, presentation: presentation, overall_score: 3)
+      presentation.update_column(:evaluation_deadline, 1.minute.ago)
+      expect(evaluation.reload.update(overall_score: 5)).to be false
+      expect(evaluation.reload.overall_score).to eq(3)
+    end
+  end
+
   describe "self-evaluation" do
     let(:presenter) { create(:user) }
     let(:presentation) { create(:presentation, presenters: [presenter]) }

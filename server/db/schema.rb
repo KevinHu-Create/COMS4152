@@ -1,6 +1,6 @@
 # Rails version of ../schema.sql, used to create the production (PostgreSQL)
 # database with `rails db:prepare`. Keep the two files in sync.
-ActiveRecord::Schema[7.1].define(version: 2026_12_07_000001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_07_000002) do
   create_table "users", primary_key: "user_id", force: :cascade do |t|
     t.text "name", null: false
     t.text "email", null: false
@@ -36,6 +36,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_07_000001) do
     t.text "start_time"
     t.text "end_time"
     t.text "location"
+    t.datetime "evaluation_deadline"
   end
 
   create_table "presentation_presenters", primary_key: ["presentation_id", "user_id"], force: :cascade do |t|

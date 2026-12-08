@@ -34,6 +34,14 @@ Feature: Edit and delete presentation events
     Then I should see "End time must be after the start time"
     And the presentation "Introduction to AI" should be unchanged
 
+  Scenario: The deadline cannot come before the presentation
+    Given I am signed in as an instructor
+    And a presentation titled "Introduction to AI" exists
+    When I click "Edit" for "Introduction to AI"
+    And I set the "Evaluation deadline" field to "2020-01-01T10:00"
+    And I click "Save Changes"
+    Then I should see "Evaluation deadline must be on or after the presentation date"
+
   Scenario: Delete an event
     Given I am signed in as an instructor
     And a presentation titled "Introduction to AI" exists

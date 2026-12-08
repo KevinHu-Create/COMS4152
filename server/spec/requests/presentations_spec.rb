@@ -103,6 +103,23 @@ RSpec.describe "Presentations API", type: :request do
       expect(PresentationPresenter.count).to eq(0)
     end
 
+    it "saves an evaluation deadline and reports it" do
+      deadline = 1.week.from_now.utc.change(usec: 0)
+      post "/api/v1/courses/#{course.course_id}/presentations",
+           params: params.merge(evaluation_deadline: deadline.iso8601), headers: auth_headers(instructor)
+
+      expect(response).to have_http_status(:created)
+      expect(json["evaluationDeadline"]).to eq(deadline.iso8601)
+      expect(json["evaluationsClosed"]).to be false
+    end
+
+    it "rejects a deadline before the presentation date" do
+      post "/api/v1/courses/#{course.course_id}/presentations",
+           params: params.merge(evaluation_deadline: "2026-11-25T17:00:00Z"), headers: auth_headers(instructor)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json["errors"]).to include("Evaluation deadline must be on or after the presentation date")
+    end
+
     it "rejects an end time before the start time" do
       post "/api/v1/courses/#{course.course_id}/presentations",
            params: params.merge(start_time: "14:00", end_time: "13:30"), headers: auth_headers(instructor)
@@ -167,6 +184,20 @@ RSpec.describe "Presentations API", type: :request do
       patch "/api/v1/presentations/#{presentation.presentation_id}",
             params: { presenter_ids: [] }, headers: auth_headers(instructor), as: :json
       expect(presentation.reload.presenters).to be_empty
+    end
+
+    it "clears the deadline when it is sent empty" do
+      presentation.update!(evaluation_deadline: 2.days.from_now)
+      patch "/api/v1/presentations/#{presentation.presentation_id}",
+            params: { evaluation_deadline: "" }, headers: auth_headers(instructor), as: :json
+      expect(presentation.reload.evaluation_deadline).to be_nil
+      expect(json["evaluationDeadline"]).to be_nil
+    end
+
+    it "reports when evaluations have closed" do
+      presentation.update_columns(presentation_date: Date.current - 2, evaluation_deadline: 1.hour.ago)
+      get "/api/v1/presentations/#{presentation.presentation_id}", headers: auth_headers(student)
+      expect(json["evaluationsClosed"]).to be true
     end
 
     it "keeps the presenters when presenter_ids is not sent" do
