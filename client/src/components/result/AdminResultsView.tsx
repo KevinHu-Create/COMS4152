@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { getPresentationStats } from "../../api";
-import { AppShell, Avatar, BackLink, Button, Card, EmptyState, LoadingScreen, PageHeader, StatTile } from "../ui/ui";
+import { exportPresentationCsv, getPresentationStats } from "../../api";
+import { Alert, AppShell, Avatar, BackLink, Button, Card, EmptyState, LoadingScreen, PageHeader, StatTile } from "../ui/ui";
+import { DownloadIcon } from "../ui/icons";
 import { formatDate } from "../ui/format";
 import { LockedIllustration } from "../ui/illustrations";
 
@@ -48,6 +49,16 @@ export function AdminEventResults() {
   const [data, setData] = useState<StatsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [exportNote, setExportNote] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+
+  async function handleExport() {
+    try {
+      const name = await exportPresentationCsv(presentationId);
+      setExportNote({ tone: "success", text: `Downloaded ${name}.` });
+    } catch (err) {
+      setExportNote({ tone: "error", text: (err as Error).message });
+    }
+  }
 
   useEffect(() => {
     async function loadStats() {
@@ -92,7 +103,15 @@ export function AdminEventResults() {
         eyebrow="Results"
         title={presentation.title}
         subtitle={<>{presentation.presenter ? `Presented by ${presentation.presenter}` : "Presenter to be announced"} · {formatDate(presentation.date)}</>}
+        actions={
+          <Button variant="secondary" size="sm" onClick={handleExport}>
+            <DownloadIcon className="w-4 h-4" />
+            Export CSV
+          </Button>
+        }
       />
+
+      {exportNote && <Alert tone={exportNote.tone}>{exportNote.text}</Alert>}
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-10">
         <div className="col-span-2 lg:col-span-1">

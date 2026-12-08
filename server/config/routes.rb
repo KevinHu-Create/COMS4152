@@ -10,6 +10,7 @@ Rails.application.routes.draw do
       resources :courses, only: [:index, :show, :create] do
         post 'join', on: :collection
         post 'join_code', to: 'courses#regenerate_join_code', on: :member
+        get 'export', on: :member
         get 'members', on: :member
         post 'members', to: 'courses#add_member', on: :member
         delete 'members/:user_id', to: 'courses#remove_member', on: :member
@@ -20,6 +21,7 @@ Rails.application.routes.draw do
       resources :presentations, only: [:show, :update, :destroy] do
         get 'feedback', on: :member
         get 'stats', on: :member
+        get 'export', on: :member
         resources :evaluations, only: [:index, :create]
         get 'my_evaluation', to: 'evaluations#show_mine'
         patch 'my_evaluation', to: 'evaluations#update_mine'

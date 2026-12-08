@@ -222,6 +222,32 @@ export async function updateMyEvaluation(presentationId: number, data: ScoresInp
   return res.json();
 }
 
+/**
+ * Downloads a CSV export (the API needs the auth header, so a plain link will
+ * not do). Returns the file name, taken from the server's Content-Disposition.
+ */
+async function downloadCsv(path: string) {
+  const res = await fetchWithAuth(`${API_BASE}${path}`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || 'The export failed.');
+  }
+  const blob = await res.blob();
+  const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'evaluations.csv';
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return name;
+}
+
+export const exportPresentationCsv = (presentationId: number) => downloadCsv(`/presentations/${presentationId}/export`);
+export const exportCourseCsv = (courseId: number) => downloadCsv(`/courses/${courseId}/export`);
+
 export async function getMyPresentations() {
   const res = await fetchWithAuth(`${API_BASE}/my_presentations`);
   return res.json();
