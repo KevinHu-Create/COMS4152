@@ -8,6 +8,8 @@ Rails.application.routes.draw do
       get '/me', to: 'auth#me'
 
       resources :courses, only: [:index, :show, :create] do
+        post 'join', on: :collection
+        post 'join_code', to: 'courses#regenerate_join_code', on: :member
         get 'members', on: :member
         post 'members', to: 'courses#add_member', on: :member
         delete 'members/:user_id', to: 'courses#remove_member', on: :member

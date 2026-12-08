@@ -234,4 +234,77 @@ RSpec.describe "Courses API", type: :request do
       expect(course.course_memberships.count).to eq(2)
     end
   end
+
+  describe "invite codes" do
+    it "shows the invite code to the course's staff" do
+      get "/api/v1/courses/#{course.course_id}", headers: auth_headers(instructor)
+      expect(json["join_code"]).to eq(course.join_code)
+    end
+
+    it "hides the invite code from students" do
+      get "/api/v1/courses/#{course.course_id}", headers: auth_headers(student)
+      expect(json).not_to have_key("join_code")
+
+      get "/api/v1/courses", headers: auth_headers(student)
+      expect(json.first).not_to have_key("join_code")
+    end
+
+    describe "POST /api/v1/courses/join" do
+      it "enrolls the user as a student" do
+        expect { post "/api/v1/courses/join", params: { code: course.join_code }, headers: auth_headers(outsider) }
+          .to change(course.course_memberships, :count).by(1)
+
+        expect(response).to have_http_status(:created)
+        expect(json).to include("id" => course.course_id, "my_role" => "student")
+        expect(course.role_for(outsider)).to eq("student")
+      end
+
+      it "accepts the code in lower case with a dash" do
+        code = "#{course.join_code[0, 4]}-#{course.join_code[4, 4]}".downcase
+        post "/api/v1/courses/join", params: { code: code }, headers: auth_headers(outsider)
+        expect(response).to have_http_status(:created)
+      end
+
+      it "rejects an unknown code" do
+        post "/api/v1/courses/join", params: { code: "ZZZZ9999" }, headers: auth_headers(outsider)
+        expect(response).to have_http_status(:not_found)
+        expect(json["error"]).to eq("No course matches that invite code")
+      end
+
+      it "rejects someone who is already in the course" do
+        post "/api/v1/courses/join", params: { code: course.join_code }, headers: auth_headers(student)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json["errors"]).to eq(["You are already in COMS4152-001"])
+      end
+
+      it "does not turn the course instructor into a student" do
+        post "/api/v1/courses/join", params: { code: course.join_code }, headers: auth_headers(instructor)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(course.role_for(instructor)).to eq("instructor")
+      end
+
+      it "requires login" do
+        post "/api/v1/courses/join", params: { code: course.join_code }
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+
+    describe "POST /api/v1/courses/:id/join_code" do
+      it "lets an instructor replace the code" do
+        old = course.join_code
+        post "/api/v1/courses/#{course.course_id}/join_code", headers: auth_headers(instructor)
+
+        expect(response).to have_http_status(:ok)
+        expect(json["join_code"]).not_to eq(old)
+        expect(course.reload.join_code).to eq(json["join_code"])
+      end
+
+      it "forbids students from replacing the code" do
+        old = course.join_code
+        post "/api/v1/courses/#{course.course_id}/join_code", headers: auth_headers(student)
+        expect(response).to have_http_status(:forbidden)
+        expect(course.reload.join_code).to eq(old)
+      end
+    end
+  end
 end

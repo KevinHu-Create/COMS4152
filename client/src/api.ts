@@ -56,6 +56,8 @@ export interface Course {
   title: string;
   instructor: { id: number; name: string };
   my_role: 'admin' | 'instructor' | 'ta' | 'student' | null;
+  /** Only sent to the course's staff. */
+  join_code?: string;
 }
 
 export function isCourseStaff(course: Course | null) {
@@ -70,6 +72,24 @@ export function courseLabel(course: Course) {
 export async function getCourses(): Promise<Course[]> {
   const res = await fetchWithAuth(`${API_BASE}/courses`);
   return res.json();
+}
+
+export async function joinCourse(code: string) {
+  const res = await fetchWithAuth(`${API_BASE}/courses/join`, {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
+  return res.json();
+}
+
+export async function regenerateJoinCode(courseId: number) {
+  const res = await fetchWithAuth(`${API_BASE}/courses/${courseId}/join_code`, { method: 'POST' });
+  return res.json();
+}
+
+/** "ABCD2345" -> "ABCD-2345", easier to read aloud and type. */
+export function formatJoinCode(code: string) {
+  return code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
 }
 
 export async function getCourse(id: number) {

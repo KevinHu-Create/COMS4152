@@ -14,6 +14,7 @@ CREATE TABLE courses (
     section        TEXT,
     title          TEXT NOT NULL,
     instructor_id  INTEGER NOT NULL,
+    join_code      TEXT UNIQUE,
     FOREIGN KEY (instructor_id) REFERENCES users(user_id)
 );
 

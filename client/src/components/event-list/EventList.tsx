@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   getPresentations, createPresentation, getUser, getCourseMembers, getCourses, getPendingEvaluations,
   getCurrentCourseId, setCurrentCourseId, isCourseStaff, courseLabel, COURSE_CHANGE_EVENT, type Course,
@@ -75,6 +75,7 @@ export function EventList() {
   const [formError, setFormError] = useState("");
 
   const shownCourseId = useRef<number | null>(null);
+  const joined = (useLocation().state as { joined?: string } | null)?.joined;
 
   const user = getUser();
   const isStaff = isCourseStaff(course);
@@ -235,6 +236,8 @@ export function EventList() {
         }
       />
 
+      {joined && <Alert tone="success">You joined {joined}.</Alert>}
+
       {courses.length > 1 && (
         <div className="mb-8 max-w-md">
           <Field id="course-select" label="Course">
@@ -255,10 +258,11 @@ export function EventList() {
 
       {!course ? (
         <Card>
-          <EmptyState illustration={<CoursesIllustration />} title="No courses yet">
+          <EmptyState illustration={<CoursesIllustration />} title="No courses yet"
+                      action={<Button onClick={() => navigate("/courses/join")}>Join a course</Button>}>
             <p>
               You are not enrolled in any course yet.
-              {canCreateCourse ? " Create a course to get started." : " Ask your instructor to add you."}
+              {canCreateCourse ? " Create a course or join one with an invite code." : " Ask your instructor for an invite code."}
             </p>
           </EmptyState>
         </Card>

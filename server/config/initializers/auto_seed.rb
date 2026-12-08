@@ -16,6 +16,14 @@ Rails.application.config.after_initialize do
     puts "Database created!"
   end
 
+  # Bring older local databases up to date (new columns such as join_code).
+  # The migrations are written to skip changes the database already has.
+  migrations = ActiveRecord::Base.connection.migration_context
+  if migrations.needs_migration?
+    puts "Applying database migrations..."
+    migrations.migrate
+  end
+
   # Seed if users table is empty
   if ActiveRecord::Base.connection.table_exists?('users') && User.count == 0
     puts "Database is empty, running seeds..."
