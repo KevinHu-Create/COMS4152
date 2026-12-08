@@ -27,6 +27,16 @@ Feature: Create a presentation event
     And the card for "Introduction to AI" should show "10:00 – 10:15"
     And the card for "Introduction to AI" should show "Mudd 833"
 
+  Scenario: Set an evaluation deadline
+    Given I am signed in as an instructor
+    When I click "+ Create Event"
+    And I enter "Introduction to AI" as the event title
+    And I select "2026-11-20" as the date
+    And I set the "Evaluation deadline" field to "2030-05-20T17:00"
+    And I click "Create"
+    Then I should see "Introduction to AI" in the event list
+    And the card for "Introduction to AI" should show "Evaluations close Mon, May 20, 5:00 PM"
+
   Scenario: An event cannot end before it starts
     Given I am signed in as an instructor
     When I click "+ Create Event"

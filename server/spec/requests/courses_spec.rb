@@ -277,6 +277,13 @@ RSpec.describe "Courses API", type: :request do
         expect(json["errors"]).to eq(["You are already in COMS4152-001"])
       end
 
+      it "names a course without a section by its code alone" do
+        unsectioned = create(:course, section: nil, course_code: "COMS4995")
+        create(:course_membership, course: unsectioned, user: student)
+        post "/api/v1/courses/join", params: { code: unsectioned.join_code }, headers: auth_headers(student)
+        expect(json["errors"]).to eq(["You are already in COMS4995"])
+      end
+
       it "does not turn the course instructor into a student" do
         post "/api/v1/courses/join", params: { code: course.join_code }, headers: auth_headers(instructor)
         expect(response).to have_http_status(:unprocessable_content)

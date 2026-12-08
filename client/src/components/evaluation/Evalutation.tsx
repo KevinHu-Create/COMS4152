@@ -1,8 +1,8 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { getPresentation, submitEvaluation } from "../../api";
+import { getMyEvaluation, getPresentation, submitEvaluation, updateMyEvaluation } from "../../api";
 import { Alert, AppShell, BackLink, Button, Card, EmptyState, LoadingScreen, Textarea } from "../ui/ui";
-import { cx, formatDate } from "../ui/format";
+import { cx, formatDate, formatDateTime } from "../ui/format";
 import { AllDoneIllustration, EmptyCalendarIllustration, LockedIllustration, SentIllustration } from "../ui/illustrations";
 import { ClockIcon, PersonIcon, PinIcon } from "../ui/icons";
 
@@ -74,7 +74,11 @@ export function Evaluation() {
     isMine: boolean;
     evaluatedByMe: boolean;
     upcoming: boolean;
+    evaluationDeadline: string | null;
+    evaluationsClosed: boolean;
   } | null>(null);
+  // True when the student is changing an evaluation they already submitted.
+  const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -101,7 +105,22 @@ export function Evaluation() {
             isMine: !!data.isMine,
             evaluatedByMe: !!data.evaluatedByMe,
             upcoming: !!data.upcoming,
+            evaluationDeadline: data.evaluationDeadline ?? null,
+            evaluationsClosed: !!data.evaluationsClosed,
           });
+          if (data.evaluatedByMe && !data.evaluationsClosed) {
+            const mine = await getMyEvaluation(presentationId);
+            if (mine.id) {
+              setScores({
+                clarity: String(mine.clarity ?? ""),
+                organization: String(mine.organization ?? ""),
+                delivery: String(mine.delivery ?? ""),
+                overall: String(mine.overall ?? ""),
+              });
+              setComments(mine.comments ?? "");
+              setEditing(true);
+            }
+          }
         } else {
           setLoadError(data.error || "Presentation not found.");
         }
@@ -127,18 +146,21 @@ export function Evaluation() {
     setSubmitting(true);
 
     try {
-      const result = await submitEvaluation(presentationId, {
+      const input = {
         clarity_score: Number(scores.clarity),
         organization_score: Number(scores.organization),
         delivery_score: Number(scores.delivery),
         overall_score: Number(scores.overall),
-        comments: comments || undefined,
-      });
+        comments: comments || (editing ? "" : undefined),
+      };
+      const result = editing
+        ? await updateMyEvaluation(presentationId, input)
+        : await submitEvaluation(presentationId, input);
 
       if (result.errors || result.error) {
         setError(result.errors?.join(", ") || result.error);
       } else {
-        setSuccess("Thank you! Your evaluation has been recorded.");
+        setSuccess(editing ? "Your evaluation has been updated." : "Thank you! Your evaluation has been recorded.");
       }
     } catch {
       setError("Failed to submit evaluation. Please try again.");
@@ -164,11 +186,15 @@ export function Evaluation() {
   // Why this user cannot evaluate, if they cannot (checked again by the API).
   const blocked = presentation?.isMine
     ? { text: "This is your presentation, so you cannot evaluate it.", art: <LockedIllustration /> }
-    : presentation?.evaluatedByMe
-      ? { text: "You have already evaluated this presentation. Thank you!", art: <AllDoneIllustration /> }
-      : presentation?.upcoming
-        ? { text: "This presentation has not happened yet. You can evaluate it on or after its date.", art: <EmptyCalendarIllustration /> }
+    : presentation?.upcoming
+      ? { text: "This presentation has not happened yet. You can evaluate it on or after its date.", art: <EmptyCalendarIllustration /> }
+      : presentation?.evaluationsClosed
+        ? {
+            text: `Evaluations for this presentation are closed${presentation.evaluationDeadline ? ` (they closed ${formatDateTime(presentation.evaluationDeadline)})` : ""}.`,
+            art: presentation.evaluatedByMe ? <AllDoneIllustration /> : <LockedIllustration />,
+          }
         : null;
+  const deadlineText = presentation?.evaluationDeadline ? formatDateTime(presentation.evaluationDeadline) : "";
 
   const time = presentation?.startTime && presentation?.endTime
     ? `${presentation.startTime} – ${presentation.endTime}` : presentation?.startTime;
@@ -218,6 +244,14 @@ export function Evaluation() {
       ) : (
         <Card className="p-6 sm:p-8">
           {error && <Alert>{error}</Alert>}
+          {editing ? (
+            <Alert tone="info">
+              You already evaluated this presentation. You can change your answers
+              {deadlineText ? ` until ${deadlineText}` : " until evaluations close"}.
+            </Alert>
+          ) : deadlineText ? (
+            <Alert tone="info">Evaluations close {deadlineText}.</Alert>
+          ) : null}
 
           <p className="text-sm text-ink-2 mb-6">
             Rate each part from <span className="font-medium text-ink">1 (Poor)</span> to{" "}
@@ -252,7 +286,7 @@ export function Evaluation() {
                 Cancel
               </Button>
               <Button type="submit" disabled={submitting}>
-                {submitting ? "Submitting..." : "Submit Evaluation"}
+                {submitting ? "Saving..." : editing ? "Update Evaluation" : "Submit Evaluation"}
               </Button>
             </div>
           </form>

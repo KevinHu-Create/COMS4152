@@ -21,6 +21,8 @@ Rails.application.routes.draw do
         get 'feedback', on: :member
         get 'stats', on: :member
         resources :evaluations, only: [:index, :create]
+        get 'my_evaluation', to: 'evaluations#show_mine'
+        patch 'my_evaluation', to: 'evaluations#update_mine'
       end
 
       get '/my_presentations', to: 'presentations#my_presentations'

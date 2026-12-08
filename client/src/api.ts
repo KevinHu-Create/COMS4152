@@ -153,6 +153,7 @@ export interface PresentationInput {
   start_time?: string;
   end_time?: string;
   location?: string;
+  evaluation_deadline?: string | null;
   presenter_ids?: number[];
 }
 
@@ -196,6 +197,28 @@ export async function submitEvaluation(presentationId: number, data: {
 export async function getPendingEvaluations(courseId?: number) {
   const query = courseId ? `?course_id=${courseId}` : '';
   const res = await fetchWithAuth(`${API_BASE}/pending_evaluations${query}`);
+  return res.json();
+}
+
+export interface ScoresInput {
+  clarity_score: number;
+  organization_score: number;
+  delivery_score: number;
+  overall_score: number;
+  comments?: string;
+}
+
+/** The signed-in student's own evaluation of a presentation. */
+export async function getMyEvaluation(presentationId: number) {
+  const res = await fetchWithAuth(`${API_BASE}/presentations/${presentationId}/my_evaluation`);
+  return res.json();
+}
+
+export async function updateMyEvaluation(presentationId: number, data: ScoresInput) {
+  const res = await fetchWithAuth(`${API_BASE}/presentations/${presentationId}/my_evaluation`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
   return res.json();
 }
 

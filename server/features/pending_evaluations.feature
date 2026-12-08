@@ -44,6 +44,15 @@ Feature: Presentations waiting for my evaluation
     When I choose the course "COMS4995"
     Then "Final Demo Day" should be waiting for my evaluation
 
+  Scenario: Closed presentations are not waiting for me
+    Given I am signed in as a student
+    And "Old Talk" was presented last week and its evaluations closed yesterday
+    And "Introduction to AI" was presented today
+    When I visit the presentation events page
+    Then "Old Talk" should not be waiting for my evaluation
+    And "Introduction to AI" should be waiting for my evaluation
+    And the card for "Old Talk" should show "Closed"
+
   Scenario: Instructors do not get a to-do list
     Given I am signed in as an instructor
     And "Introduction to AI" was presented today

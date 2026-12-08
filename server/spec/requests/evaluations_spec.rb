@@ -163,4 +163,68 @@ RSpec.describe "Evaluations API", type: :request do
       expect(json).to eq([])
     end
   end
+
+  describe "my evaluation" do
+    let(:path) { "/api/v1/presentations/#{presentation.presentation_id}/my_evaluation" }
+    let!(:mine) do
+      create(:evaluation, presentation: presentation, evaluator: student,
+                          clarity_score: 4, organization_score: 4, delivery_score: 3, overall_score: 4, comments: "Good")
+    end
+
+    describe "GET" do
+      it "returns the student's own evaluation" do
+        get path, headers: auth_headers(student)
+        expect(response).to have_http_status(:ok)
+        expect(json).to include("id" => mine.evaluation_id, "overall" => 4, "comments" => "Good")
+      end
+
+      it "is 404 for someone who has not evaluated" do
+        other = create(:user)
+        create(:course_membership, course: course, user: other)
+        get path, headers: auth_headers(other)
+        expect(response).to have_http_status(:not_found)
+        expect(json["error"]).to eq("You have not evaluated this presentation")
+      end
+    end
+
+    describe "PATCH" do
+      it "updates the scores and comment" do
+        patch path, params: { overall_score: 5, comments: "Even better on reflection" }, headers: auth_headers(student), as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(mine.reload).to have_attributes(overall_score: 5, comments: "Even better on reflection", clarity_score: 4)
+        expect(Evaluation.where(presentation: presentation, evaluator: student).count).to eq(1)
+      end
+
+      it "rejects an out-of-range score" do
+        patch path, params: { overall_score: 9 }, headers: auth_headers(student), as: :json
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(mine.reload.overall_score).to eq(4)
+      end
+
+      it "is refused once evaluations have closed" do
+        presentation.update_columns(presentation_date: Date.current - 3, evaluation_deadline: 1.minute.ago)
+        patch path, params: { overall_score: 1 }, headers: auth_headers(student), as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json["errors"]).to include("Evaluations for this presentation are closed")
+        expect(mine.reload.overall_score).to eq(4)
+      end
+
+      it "only ever changes the caller's own evaluation" do
+        other = create(:user)
+        create(:course_membership, course: course, user: other)
+        patch path, params: { overall_score: 1 }, headers: auth_headers(other), as: :json
+        expect(response).to have_http_status(:not_found)
+        expect(mine.reload.overall_score).to eq(4)
+      end
+    end
+
+    it "does not accept a new evaluation after the deadline" do
+      closed = create(:presentation, course: course, presentation_date: Date.current - 3, evaluation_deadline: 1.minute.ago)
+      post "/api/v1/presentations/#{closed.presentation_id}/evaluations", params: scores, headers: auth_headers(student)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json["errors"]).to include("Evaluations for this presentation are closed")
+    end
+  end
 end
